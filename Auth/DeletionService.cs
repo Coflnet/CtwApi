@@ -10,8 +10,9 @@ public class DeletionService
     private readonly LeaderboardService leaderboardService;
     private readonly AuthService authService;
     private readonly StatsService statsService;
+    private readonly ObjectService objectService;
 
-    public DeletionService(ISession session, LeaderboardService leaderboardService, AuthService authService, StatsService statsService)
+    public DeletionService(ISession session, LeaderboardService leaderboardService, AuthService authService, StatsService statsService, ObjectService objectService)
     {
         var mapping = new MappingConfiguration()
             .Define(new Map<InternalDeletionRequest>()
@@ -25,6 +26,7 @@ public class DeletionService
         this.leaderboardService = leaderboardService;
         this.authService = authService;
         this.statsService = statsService;
+        this.objectService = objectService;
     }
 
     public async Task<DateTimeOffset> RequestDeletion(Guid userId)
@@ -54,6 +56,7 @@ public class DeletionService
                 continue;
             }
             await leaderboardService.DeleteProfile(request.UserId);
+            await objectService.RenameFinder(request.UserId, "Anonymous");
             await authService.DeleteUser(request.UserId);
             await statsService.DeleteStats(request.UserId);
             request.DeletedAt = DateTimeOffset.UtcNow;

@@ -93,6 +93,27 @@ public class ObjectService
             .Update().ExecuteAsync();
     }
 
+    public async Task SetFinder(string locale, string objectName, Guid userId, string finderName)
+    {
+        var nobody = Guid.Empty;
+        var metadata = new Dictionary<string, string>() { { "foundBy", finderName } };
+        // conditional so that of two users uploading at the same time only the first is stored
+        await objectTable.Where(o => o.Name == objectName && o.Locale == locale)
+            .Select(o => new CollectableObject() { UserId = userId, Metadata = metadata })
+            .UpdateIf(o => o.UserId == nobody).ExecuteAsync();
+    }
+
+    public async Task RenameFinder(Guid userId, string finderName)
+    {
+        var metadata = new Dictionary<string, string>() { { "foundBy", finderName } };
+        foreach (var found in await GetObjects(userId))
+        {
+            await objectTable.Where(o => o.Name == found.Name && o.Locale == found.Locale)
+                .Select(o => new CollectableObject() { Metadata = metadata })
+                .Update().ExecuteAsync();
+        }
+    }
+
     public async Task<CollectableObject?> GetObject(string locale, string name)
     {
         return (await objectTable.Where(o => o.Name == name && o.Locale == locale).ExecuteAsync()).FirstOrDefault();
@@ -211,6 +232,9 @@ public class CollectableObject
     public string Category { get; set; }
     public string Name { get; set; }
     public string Locale { get; set; }
+    /// <summary>
+    /// "foundBy" is the name of the user who found the object first
+    /// </summary>
     public Dictionary<string, string> Metadata { get; set; }
     public string Description { get; set; }
     public long Value { get; set; }
