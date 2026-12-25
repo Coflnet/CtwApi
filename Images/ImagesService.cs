@@ -115,6 +115,8 @@ public class ImagesService
         var existing = await existingCollection;
         var isCollectable = obj != null || await wordService.IsCollectableWord("en", label);
         var collectedTimes = (await imageStatTask)?.CollectCount ?? 0;
+        if (collectedTimes == 0 && obj?.UserId == Guid.Empty)
+            tasks.Add(objectService.SetFinder("en", label, userId, (await leaderboardService.GetProfile(userId)).Name));
         float value = 0;
         if (isCollectable)
             value = CalculateBaseReward(obj, collectedTimes);

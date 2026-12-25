@@ -9,10 +9,12 @@ using Microsoft.AspNetCore.Mvc;
 public class LeaderboardController : ControllerBase
 {
     private readonly LeaderboardService leaderboardService;
+    private readonly ObjectService objectService;
 
-    public LeaderboardController(LeaderboardService leaderboardService)
+    public LeaderboardController(LeaderboardService leaderboardService, ObjectService objectService)
     {
         this.leaderboardService = leaderboardService;
+        this.objectService = objectService;
     }
 
     [HttpGet("boards")]
@@ -49,6 +51,7 @@ public class LeaderboardController : ControllerBase
     {
         var userId = GetUserId();
         await leaderboardService.SetProfile(userId, profile.Name, profile.Avatar);
+        await objectService.RenameFinder(userId, profile.Name);
     }
 
     [HttpGet("{leaderboardId}/me/rank")]
